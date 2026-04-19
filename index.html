@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ServerPanel — Dashboard Monitoring</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #07090f;
+  --surface:   #0d1117;
+  --surface2:  #161b27;
+  --surface3:  #1c2333;
+  --border:    #21293d;
+  --border2:   #2d3a55;
+  --teal:      #2dd4bf;
+  --teal-dim:  rgba(45,212,191,0.12);
+  --blue:      #60a5fa;
+  --blue-dim:  rgba(96,165,250,0.12);
+  --green:     #4ade80;
+  --green-dim: rgba(74,222,128,0.12);
+  --yellow:    #fbbf24;
+  --yel-dim:   rgba(251,191,36,0.12);
+  --red:       #f87171;
+  --red-dim:   rgba(248,113,113,0.12);
+  --purple:    #a78bfa;
+  --pur-dim:   rgba(167,139,250,0.12);
+  --text:      #cbd5e1;
+  --text-dim:  #64748b;
+  --text-muted:#374151;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'Plus Jakarta Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+}
+
+.logo {
+  padding: 0 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+
+.logo-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 32px; height: 32px;
+  background: var(--teal);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.3px;
+}
+
+.logo-text span { color: var(--teal); }
+
+.logo-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  margin-top: 2px;
+}
+
+.nav-section {
+  padding: 0 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.nav-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  padding: 0 0.5rem;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+}
+
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--teal-dim); color: var(--teal); }
+.nav-item .ni { font-size: 15px; width: 18px; text-align: center; }
+
+.nav-badge {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  background: var(--red-dim);
+  color: var(--red);
+  border-radius: 99px;
+  padding: 2px 7px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 1rem 1.25rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--pur-dim);
+  border: 1px solid rgba(167,139,250,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: var(--purple);
+  flex-shrink: 0;
+}
+
+.user-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.user-role { font-size: 10px; color: var(--text-dim); font-family: var(--mono); }
+
+/* ── Main ── */
+.main {
+  margin-left: 220px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(7,9,15,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.page-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refresh-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.refresh-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+.live-dot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--green);
+}
+
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: blink 2s infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity:1; } 50% { opacity:0.3; }
+}
+
+/* Content */
+.content { padding: 1.75rem 2rem; }
+
+/* Stat cards */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 1.75rem;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+  animation: fadeUp 0.4s ease both;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 12px 12px 0 0;
+}
+
+.stat-card.c-teal::before   { background: var(--teal); }
+.stat-card.c-green::before  { background: var(--green); }
+.stat-card.c-yellow::before { background: var(--yellow); }
+.stat-card.c-red::before    { background: var(--red); }
+.stat-card.c-blue::before   { background: var(--blue); }
+
+.stat-card:hover { border-color: var(--border2); }
+
+.stat-ico {
+  font-size: 18px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.stat-val {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-card.c-teal   .stat-val { color: var(--teal); }
+.stat-card.c-green  .stat-val { color: var(--green); }
+.stat-card.c-yellow .stat-val { color: var(--yellow); }
+.stat-card.c-red    .stat-val { color: var(--red); }
+.stat-card.c-blue   .stat-val { color: var(--blue); }
+
+.stat-lbl {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* Section title */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.section-count {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+/* Filter bar */
+.filter-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.filt {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 5px 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+
+.filt:hover  { border-color: var(--border2); color: var(--text); }
+.filt.active { background: var(--teal-dim); border-color: rgba(45,212,191,0.4); color: var(--teal); }
+
+/* Server grid */
+.server-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  margin-bottom: 2rem;
+}
+
+.server-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: all 0.2s;
+  animation: fadeUp 0.4s ease both;
+  cursor: pointer;
+}
+
+.server-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+.sc-head {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.game-icon {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.sc-info { flex: 1; min-width: 0; }
+
+.sc-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-id {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.status-badge {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-transform: uppercase;
+}
+
+.status-badge .sdot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+}
+
+.st-online  { background: var(--green-dim); color: var(--green); }
+.st-online .sdot  { background: var(--green); box-shadow: 0 0 4px var(--green); animation: blink 2s infinite; }
+.st-offline { background: var(--red-dim);   color: var(--red); }
+.st-offline .sdot { background: var(--red); }
+.st-starting{ background: var(--yel-dim);   color: var(--yellow); }
+.st-starting .sdot{ background: var(--yellow); animation: blink 0.8s infinite; }
+
+.sc-metrics { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+
+.metric-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.metric-lbl {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  width: 36px;
+  flex-shrink: 0;
+}
+
+.metric-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--surface3);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.metric-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 1s ease;
+}
+
+.fill-teal   { background: var(--teal); }
+.fill-blue   { background: var(--blue); }
+.fill-purple { background: var(--purple); }
+.fill-yellow { background: var(--yellow); }
+.fill-red    { background: var(--red); }
+
+.metric-val {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text);
+  width: 52px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.sc-footer {
+  padding: 10px 16px;
+  background: var(--surface2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sc-players {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.sc-players strong { color: var(--teal); }
+
+.sc-uptime {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.sc-actions { display: flex; gap: 6px; }
+
+.sc-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: var(--mono);
+  transition: all 0.15s;
+}
+
+.sc-btn:hover { border-color: var(--teal); color: var(--teal); }
+.sc-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+/* Activity log */
+.log-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 2rem;
+}
+
+.log-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.log-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.log-body { max-height: 220px; overflow-y: auto; }
+
+.log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  animation: fadeUp 0.3s ease both;
+}
+
+.log-entry:last-child { border-bottom: none; }
+
+.log-type {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.lt-info    { background: var(--blue-dim);  color: var(--blue); }
+.lt-warn    { background: var(--yel-dim);   color: var(--yellow); }
+.lt-error   { background: var(--red-dim);   color: var(--red); }
+.lt-success { background: var(--green-dim); color: var(--green); }
+
+.log-msg { font-size: 12px; color: var(--text-dim); line-height: 1.5; flex: 1; }
+.log-msg strong { color: var(--text); font-weight: 600; }
+.log-time { font-family: var(--mono); font-size: 10px; color: var(--text-muted); flex-shrink: 0; margin-top: 2px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--teal);
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  z-index: 9999;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.2s;
+  pointer-events: none;
+}
+
+.toast.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 700px) {
+  .sidebar { width: 60px; }
+  .logo-text, .logo-sub, .nav-label, .nav-item span:not(.ni), .user-name, .user-role, .logo-sub { display: none; }
+  .main { margin-left: 60px; }
+  .nav-item { justify-content: center; }
+  .content { padding: 1rem; }
+  .topbar { padding: 0 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">🦕</div>
+      <div>
+        <div class="logo-text">Server<span>Panel</span></div>
+        <div class="logo-sub">MONITORING v1.0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Utama</div>
+    <div class="nav-item active"><span class="ni">⊞</span><span>Dashboard</span></div>
+    <div class="nav-item" onclick="toast('Halaman Server')"><span class="ni">🖥</span><span>Server</span></div>
+    <div class="nav-item" onclick="toast('Halaman Pengguna')"><span class="ni">👥</span><span>Pengguna</span></div>
+    <div class="nav-item" onclick="toast('Halaman Database')"><span class="ni">🗄</span><span>Database</span></div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Sistem</div>
+    <div class="nav-item" onclick="toast('Halaman Log')">
+      <span class="ni">📋</span><span>Activity Log</span>
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" onclick="toast('Halaman Backup')"><span class="ni">💾</span><span>Backup</span></div>
+    <div class="nav-item" onclick="toast('Pengaturan')"><span class="ni">⚙</span><span>Pengaturan</span></div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="avatar">AD</div>
+      <div>
+        <div class="user-name">Admin</div>
+        <div class="user-role">ROOT</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="page-title">Dashboard Monitoring</div>
+        <div class="page-sub">Pembaruan terakhir: <span id="lastUpdate">—</span></div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-dot"><div class="dot"></div>LIVE</div>
+      <button class="refresh-btn" onclick="refreshAll()">↺ REFRESH</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Stats -->
+    <div class="stat-row" id="statRow">
+      <div class="stat-card c-teal" style="animation-delay:0ms">
+        <span class="stat-ico">🖥</span>
+        <div class="stat-val" id="s-total">8</div>
+        <div class="stat-lbl">TOTAL SERVER</div>
+      </div>
+      <div class="stat-card c-green" style="animation-delay:60ms">
+        <span class="stat-ico">✅</span>
+        <div class="stat-val" id="s-online">5</div>
+        <div class="stat-lbl">ONLINE</div>
+      </div>
+      <div class="stat-card c-yellow" style="animation-delay:120ms">
+        <span class="stat-ico">⏳</span>
+        <div class="stat-val" id="s-starting">1</div>
+        <div class="stat-lbl">STARTING</div>
+      </div>
+      <div class="stat-card c-red" style="animation-delay:180ms">
+        <span class="stat-ico">🔴</span>
+        <div class="stat-val" id="s-offline">2</div>
+        <div class="stat-lbl">OFFLINE</div>
+      </div>
+      <div class="stat-card c-blue" style="animation-delay:240ms">
+        <span class="stat-ico">👾</span>
+        <div class="stat-val" id="s-players">47</div>
+        <div class="stat-lbl">TOTAL PEMAIN</div>
+      </div>
+    </div>
+
+    <!-- Server list -->
+    <div class="section-head">
+      <div class="section-title">Daftar Server</div>
+      <div class="section-count" id="serverCount">8 server</div>
+    </div>
+
+    <div class="filter-row">
+      <button class="filt active" data-f="all" onclick="setFilter('all',this)">Semua</button>
+      <button class="filt" data-f="online"   onclick="setFilter('online',this)">Online</button>
+      <button class="filt" data-f="offline"  onclick="setFilter('offline',this)">Offline</button>
+      <button class="filt" data-f="starting" onclick="setFilter('starting',this)">Starting</button>
+    </div>
+
+    <div class="server-grid" id="serverGrid"></div>
+
+    <!-- Activity log -->
+    <div class="section-head">
+      <div class="section-title">Activity Log</div>
+      <button class="refresh-btn" onclick="appendLog()">+ Simulasi Event</button>
+    </div>
+    <div class="log-panel">
+      <div class="log-head">
+        <div class="log-title">Log Real-time</div>
+        <div class="section-count" id="logCount">—</div>
+      </div>
+      <div class="log-body" id="logBody"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toastEl"></div>
+
+<script>
+const SERVERS = [
+  {
+    id:"sv-001", name:"Minecraft Survival", game:"⛏", status:"online",
+    cpu:42, ram:68, disk:34, net:"12.4 MB/s",
+    players:12, maxPlayers:20, uptime:"3h 22m",
+    ip:"103.xx.xx.1:25565", node:"Node-ID"
+  },
+  {
+    id:"sv-002", name:"Minecraft Creative", game:"🏗", status:"online",
+    cpu:28, ram:55, disk:21, net:"4.1 MB/s",
+    players:8, maxPlayers:30, uptime:"7h 10m",
+    ip:"103.xx.xx.1:25566", node:"Node-ID"
+  },
+  {
+    id:"sv-003", name:"CS2 Competitive", game:"🔫", status:"online",
+    cpu:71, ram:82, disk:58, net:"38.7 MB/s",
+    players:10, maxPlayers:10, uptime:"1h 45m",
+    ip:"103.xx.xx.2:27015", node:"Node-JK"
+  },
+  {
+    id:"sv-004", name:"Terraria Server", game:"🌳", status:"online",
+    cpu:18, ram:34, disk:12, net:"2.3 MB/s",
+    players:4, maxPlayers:8, uptime:"12h 03m",
+    ip:"103.xx.xx.2:7777", node:"Node-JK"
+  },
+  {
+    id:"sv-005", name:"Valheim World", game:"⚔", status:"online",
+    cpu:55, ram:72, disk:45, net:"9.8 MB/s",
+    players:6, maxPlayers:10, uptime:"5h 17m",
+    ip:"103.xx.xx.3:2456", node:"Node-SG"
+  },
+  {
+    id:"sv-006", name:"ARK Survival", game:"🦖", status:"starting",
+    cpu:89, ram:91, disk:67, net:"0.4 MB/s",
+    players:0, maxPlayers:50, uptime:"0h 02m",
+    ip:"103.xx.xx.3:7778", node:"Node-SG"
+  },
+  {
+    id:"sv-007", name:"Rust PvP Server", game:"🔩", status:"offline",
+    cpu:0, ram:0, disk:73, net:"0 MB/s",
+    players:0, maxPlayers:100, uptime:"—",
+    ip:"103.xx.xx.4:28015", node:"Node-SB"
+  },
+  {
+    id:"sv-008", name:"Garry's Mod RP", game:"🎭", status:"offline",
+    cpu:0, ram:0, disk:29, net:"0 MB/s",
+    players:0, maxPlayers:32, uptime:"—",
+    ip:"103.xx.xx.4:27016", node:"Node-SB"
+  }
+];
+
+const LOGS = [
+  { type:"success", msg:"<strong>sv-003 CS2 Competitive</strong> berhasil dimulai. 10 slot tersedia.", time:"12:34" },
+  { type:"info",    msg:"<strong>sv-006 ARK Survival</strong> sedang dalam proses starting.", time:"12:31" },
+  { type:"warn",    msg:"<strong>sv-003</strong> CPU menyentuh 71% — mendekati batas alokasi.", time:"12:28" },
+  { type:"error",   msg:"<strong>sv-007 Rust</strong> gagal start: insufficient memory allocation.", time:"11:55" },
+  { type:"success", msg:"Backup otomatis <strong>sv-001</strong> selesai — 2.3 GB tersimpan.", time:"11:30" },
+  { type:"info",    msg:"Pengguna <strong>Rizky_Dev</strong> login ke panel dari 192.168.x.x", time:"10:58" },
+  { type:"warn",    msg:"<strong>sv-008 Garry's Mod</strong> dihentikan secara manual oleh admin.", time:"10:30" },
+];
+
+const RAND_LOGS = [
+  { type:"info",    msg:"<strong>sv-001</strong> pemain baru bergabung: PlayerXYZ." },
+  { type:"warn",    msg:"<strong>sv-005 Valheim</strong> RAM usage naik ke 79%." },
+  { type:"success", msg:"Pembaruan patch <strong>sv-004 Terraria</strong> berhasil diterapkan." },
+  { type:"error",   msg:"Koneksi ke <strong>Node-SB</strong> terputus selama 3 detik." },
+  { type:"info",    msg:"<strong>sv-002</strong> autosave selesai — dunia tersimpan." },
+  { type:"success", msg:"DDoS protection aktif — <strong>sv-003</strong> dilindungi." },
+];
+
+let currentFilter = 'all';
+
+function cpuColor(v) {
+  if (v >= 80) return 'fill-red';
+  if (v >= 60) return 'fill-yellow';
+  return 'fill-teal';
+}
+
+function ramColor(v) {
+  if (v >= 85) return 'fill-red';
+  if (v >= 65) return 'fill-purple';
+  return 'fill-blue';
+}
+
+function statusHtml(s) {
+  const label = { online:'ONLINE', offline:'OFFLINE', starting:'STARTING' }[s];
+  return `<span class="status-badge st-${s}"><span class="sdot"></span>${label}</span>`;
+}
+
+function renderServers() {
+  const grid = document.getElementById('serverGrid');
+  const filtered = SERVERS.filter(s =>
+    currentFilter === 'all' || s.status === currentFilter
+  );
+  document.getElementById('serverCount').textContent = filtered.length + ' server';
+  grid.innerHTML = '';
+
+  filtered.forEach((s, i) => {
+    const offline = s.status === 'offline';
+    const card = document.createElement('div');
+    card.className = 'server-card';
+    card.style.animationDelay = (i * 50) + 'ms';
+    card.innerHTML = `
+      <div class="sc-head">
+        <div class="game-icon" style="background:rgba(45,212,191,0.1)">${s.game}</div>
+        <div class="sc-info">
+          <div class="sc-name">${s.name}</div>
+          <div class="sc-id">${s.id} · ${s.node}</div>
+        </div>
+        ${statusHtml(s.status)}
+      </div>
+      <div class="sc-metrics">
+        <div class="metric-row">
+          <div class="metric-lbl">CPU</div>
+          <div class="metric-bar"><div class="metric-fill ${cpuColor(s.cpu)}" style="width:${s.cpu}%"></div></div>
+          <div class="metric-val">${s.cpu}%</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-lbl">RAM</div>
+          <div class="metric-bar"><div class="metric-fill ${ramColor(s.ram)}" style="width:${s.ram}%"></div></div>
+          <div class="metric-val">${s.ram}%</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-lbl">DISK</div>
+          <div class="metric-bar"><div class="metric-fill fill-purple" style="width:${s.disk}%"></div></div>
+          <div class="metric-val">${s.disk}%</div>
+        </div>
+      </div>
+      <div class="sc-footer">
+        <div>
+          <div class="sc-players">👾 <strong>${s.players}</strong>/${s.maxPlayers} pemain</div>
+          <div class="sc-uptime">⏱ Uptime: ${s.uptime}</div>
+        </div>
+        <div class="sc-actions">
+          ${offline
+            ? `<button class="sc-btn" onclick="simStart('${s.id}')">▶ Start</button>`
+            : `<button class="sc-btn danger" onclick="simStop('${s.id}')">■ Stop</button>
+               <button class="sc-btn" onclick="toast('Restart ${s.name}')">↺</button>`
+          }
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function simStart(id) {
+  const s = SERVERS.find(x => x.id === id);
+  if (!s) return;
+  s.status = 'starting';
+  toast('Memulai ' + s.name + '...');
+  renderServers();
+  updateStats();
+  setTimeout(() => {
+    s.status = 'online';
+    s.cpu = Math.floor(Math.random()*40+10);
+    s.ram = Math.floor(Math.random()*40+20);
+    s.uptime = '0h 01m';
+    renderServers(); updateStats();
+    toast(s.name + ' berhasil online!');
+    prependLog({ type:'success', msg:`<strong>${s.id} ${s.name}</strong> berhasil dihidupkan.` });
+  }, 3000);
+}
+
+function simStop(id) {
+  const s = SERVERS.find(x => x.id === id);
+  if (!s) return;
+  s.status = 'offline'; s.cpu = 0; s.ram = 0; s.players = 0; s.uptime = '—';
+  toast(s.name + ' dihentikan.');
+  renderServers(); updateStats();
+  prependLog({ type:'warn', msg:`<strong>${s.id} ${s.name}</strong> dihentikan oleh admin.` });
+}
+
+function updateStats() {
+  document.getElementById('s-total').textContent    = SERVERS.length;
+  document.getElementById('s-online').textContent   = SERVERS.filter(s=>s.status==='online').length;
+  document.getElementById('s-starting').textContent = SERVERS.filter(s=>s.status==='starting').length;
+  document.getElementById('s-offline').textContent  = SERVERS.filter(s=>s.status==='offline').length;
+  document.getElementById('s-players').textContent  = SERVERS.reduce((a,s)=>a+s.players,0);
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filt').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderServers();
+}
+
+/* Logs */
+function renderLogs() {
+  const body = document.getElementById('logBody');
+  body.innerHTML = '';
+  LOGS.forEach(l => body.appendChild(makeLogEl(l)));
+  document.getElementById('logCount').textContent = LOGS.length + ' entri';
+}
+
+function makeLogEl(l) {
+  const el = document.createElement('div');
+  el.className = 'log-entry';
+  const now = l.time || new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  el.innerHTML = `
+    <span class="log-type lt-${l.type}">${l.type.toUpperCase()}</span>
+    <span class="log-msg">${l.msg}</span>
+    <span class="log-time">${now}</span>
+  `;
+  return el;
+}
+
+function prependLog(l) {
+  const body = document.getElementById('logBody');
+  const el = makeLogEl(l);
+  body.insertBefore(el, body.firstChild);
+  document.getElementById('logCount').textContent = (body.children.length) + ' entri';
+}
+
+function appendLog() {
+  const l = RAND_LOGS[Math.floor(Math.random() * RAND_LOGS.length)];
+  prependLog(l);
+}
+
+/* Refresh */
+function refreshAll() {
+  SERVERS.filter(s => s.status === 'online').forEach(s => {
+    s.cpu  = Math.max(5,  Math.min(95,  s.cpu  + (Math.random()*14-7)));
+    s.ram  = Math.max(10, Math.min(95,  s.ram  + (Math.random()*10-5)));
+  });
+  renderServers();
+  updateStats();
+  updateTime();
+  toast('Data diperbarui!');
+}
+
+function updateTime() {
+  document.getElementById('lastUpdate').textContent =
+    new Date().toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function toast(msg) {
+  const el = document.getElementById('toastEl');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// Init
+renderServers();
+updateStats();
+renderLogs();
+updateTime();
+
+// Auto-refresh setiap 10 detik
+setInterval(() => { refreshAll(); }, 10000);
+setInterval(updateTime, 1000);
+</script>
+</body>
+</html>
